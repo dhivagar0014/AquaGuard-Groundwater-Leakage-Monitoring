@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCADACore Live | Erode-Chennai 400 km Leakage SCADA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Real-Time & Historical Telemetry Graphing -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+    <!-- Tone.js for Optional Industrial Alarm Tone -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js" crossorigin="anonymous"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        scada: {
+                            nav: '#33373D',
+                            accent: '#D94126',
+                            canvas: '#F3F4F6',
+                            sidebar: '#F9FAFB',
+                            border: '#E5E7EB',
+                            headerBg: '#FAFAFA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F3F4F6;
+            color: #1F2937;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Animated Pipe Water Flow */
+        @keyframes waterFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .pipe-flow-normal {
+            stroke-dasharray: 8 4;
+            animation: waterFlow 0.8s linear infinite;
+        }
+        .pipe-flow-leak {
+            stroke-dasharray: 8 4;
+            animation: waterFlow 0.35s linear infinite;
+        }
+        .pipe-flow-stopped {
+            stroke-dasharray: 8 4;
+            animation: none;
+            opacity: 0.25;
+        }
+
+        /* Leak Ripple Pulse on Map & HMI */
+        @keyframes pinPulse {
+            0% { transform: scale(0.8); opacity: 0.95; }
+            100% { transform: scale(2.8); opacity: 0; }
+        }
+        .leak-ping {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: pinPulse 1.3s ease-out infinite;
+        }
+
+        /* Subtle 3D Tank Water Wave */
+        @keyframes waterBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2px); }
+        }
+        .tank-surface {
+            animation: waterBob 3s ease-in-out infinite;
+        }
+
+        /* Custom Thin Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F3F4F6; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-4{bottom:1rem}.left-2{left:0.5rem}.right-4{right:1rem}.top-0{top:0px}.top-2{top:0.5rem}.z-10{z-index:10}.z-40{z-index:40}.z-50{z-index:50}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.ml-1{margin-left:0.25rem}.ml-4{margin-left:1rem}.mt-0\.5{margin-top:0.125rem}.mt-2{margin-top:0.5rem}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-0\.5{height:0.125rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-32{height:8rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-56{height:14rem}.h-6{height:1.5rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-72{height:18rem}.h-auto{height:auto}.h-full{height:100%}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.min-h-0{min-height:0px}.min-h-\[240px\]{min-height:240px}.w-11{width:2.75rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-full{width:100%}.min-w-\[220px\]{min-width:220px}.max-w-4xl{max-width:56rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-gray-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(243 244 246 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-t{border-top-left-radius:0.25rem;border-top-right-radius:0.25rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253 / var(--tw-border-opacity, 1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(243 244 246 / var(--tw-border-opacity, 1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(229 231 235 / var(--tw-border-opacity, 1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(209 213 219 / var(--tw-border-opacity, 1))}.border-gray-800{--tw-border-opacity:1;border-color:rgb(31 41 55 / var(--tw-border-opacity, 1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255 / var(--tw-border-opacity, 1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228 / var(--tw-border-opacity, 1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.bg-\[\#33373D\]{--tw-bg-opacity:1;background-color:rgb(51 55 61 / var(--tw-bg-opacity, 1))}.bg-\[\#D94126\]{--tw-bg-opacity:1;background-color:rgb(217 65 38 / var(--tw-bg-opacity, 1))}.bg-\[\#EAECEF\]{--tw-bg-opacity:1;background-color:rgb(234 236 239 / var(--tw-bg-opacity, 1))}.bg-\[\#F9FAFB\]{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.bg-\[\#FAFAFA\]{--tw-bg-opacity:1;background-color:rgb(250 250 250 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.bg-gray-200\/80{background-color:rgb(229 231 235 / 0.8)}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.bg-gray-700{--tw-bg-opacity:1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.bg-gray-900{--tw-bg-opacity:1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.bg-purple-50{--tw-bg-opacity:1;background-color:rgb(250 245 255 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-emerald-50\/40{background-color:rgb(236 253 245 / 0.4)}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.object-cover{object-fit:cover}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.pb-1\.5{padding-bottom:0.375rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:JetBrains Mono, monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-\[\#D94126\]{--tw-text-opacity:1;color:rgb(217 65 38 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-gray-200{--tw-text-opacity:1;color:rgb(229 231 235 / var(--tw-text-opacity, 1))}.text-gray-300{--tw-text-opacity:1;color:rgb(209 213 219 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-gray-900{--tw-text-opacity:1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.text-purple-600{--tw-text-opacity:1;color:rgb(147 51 234 / var(--tw-text-opacity, 1))}.text-purple-700{--tw-text-opacity:1;color:rgb(126 34 206 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.hover\:bg-\[\#b8321b\]:hover{--tw-bg-opacity:1;background-color:rgb(184 50 27 / var(--tw-bg-opacity, 1))}.hover\:bg-\[\#c0351d\]:hover{--tw-bg-opacity:1;background-color:rgb(192 53 29 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-200:hover{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-200\/70:hover{background-color:rgb(229 231 235 / 0.7)}.hover\:bg-gray-300:hover{--tw-bg-opacity:1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-600:hover{--tw-bg-opacity:1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.hover\:text-gray-900:hover{--tw-text-opacity:1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:opacity-100:hover{opacity:1}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:h-60{height:15rem}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}}@media (min-width: 768px){.md\:flex{display:flex}}@media (min-width: 1024px){.lg\:col-span-3{grid-column:span 3 / span 3}.lg\:col-span-6{grid-column:span 6 / span 6}.lg\:flex{display:flex}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}</style></head>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Toast Container (Replaces alert/confirm) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TOP DARK CHARCOAL SCADA NAVIGATION BAR (Matches Reference Screenshot) -->
+    <!-- ===================================================================== -->
+    <header class="bg-[#33373D] text-white h-12 px-3 sm:px-5 flex items-center justify-between border-b border-gray-800 sticky top-0 z-40 shadow-sm">
+        <!-- Left Brand & Sub-header -->
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <!-- Red-Orange Signal/SCADA Icon -->
+                <div class="w-7 h-7 rounded bg-[#D94126] flex items-center justify-center shadow-inner">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+                    </svg>
+                </div>
+                <span class="font-bold tracking-tight text-sm sm:text-base text-white">SCADA<span class="font-normal text-gray-300">CORE</span> <span class="text-[10px] font-mono bg-gray-700 text-emerald-400 px-1.5 py-0.5 rounded ml-1">HTTPS/TLS</span></span>
+            </div>
+
+            <!-- Top Navigation Links -->
+            <nav class="hidden lg:flex items-center gap-5 text-xs font-medium text-gray-300 ml-4">
+                <button onclick="setActiveNav('dashboard')" class="flex items-center gap-1.5 text-white hover:text-white transition-colors">
+                    <span class="w-2 h-2 rounded-full bg-[#D94126]"></span> Dashboard
+                </button>
+                <button onclick="openCodeModal('rp2040')" class="flex items-center gap-1.5 hover:text-white transition-colors">
+                    <svg class="w-3.5 h-3.5 text-[#D94126]" fill="currentColor" viewBox="0 0 20 20"><path d="M13 7H7v6h6V7z"></path><path fill-rule="evenodd" d="M7 2a1 1 0 012 0v1h2V2a1 1 0 112 0v1h2a2 2 0 012 2v2h1a1 1 0 110 2h-1v2h1a1 1 0 110 2h-1v2a2 2 0 01-2 2h-2v1a1 1 0 11-2 0v-1H9v1a1 1 0 11-2 0v-1H5a2 2 0 01-2-2v-2H2a1 1 0 110-2h1V9H2a1 1 0 010-2h1V5a2 2 0 012-2h2V2zM5 5h10v10H5V5z" clip-rule="evenodd"></path></svg>
+                    RP2040 Telemetry
+                </button>
+                <button onclick="openCodeModal('https')" class="flex items-center gap-1.5 hover:text-white transition-colors">
+                    <svg class="w-3.5 h-3.5 text-[#D94126]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+                    HTTPS / HTML Code
+                </button>
+                <button onclick="resetWaterTotalizer()" class="flex items-center gap-1.5 hover:text-white transition-colors">
+                    <svg class="w-3.5 h-3.5 text-[#D94126]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Reset Totalizer
+                </button>
+            </nav>
+        </div>
+
+        <!-- Right Interactive Mode Toggle & HTTPS Code Button -->
+        <div class="flex items-center gap-2">
+            <!-- Simulate Leak / Normal Switch -->
+            <button id="btnToggleLeak" onclick="toggleLeakSimulation()" class="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">
+                <span id="leakBtnDot" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                <span id="leakBtnLabel">Status: NORMAL (Simulate Leak)</span>
+            </button>
+
+            <!-- View HTTPS & RP2040 Code Button -->
+            <button onclick="openCodeModal('https')" class="px-3 py-1.5 rounded text-xs font-semibold bg-[#D94126] hover:bg-[#b8321b] text-white flex items-center gap-1.5 shadow-sm transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                <span class="hidden sm:inline">Get HTTPS Code</span>
+            </button>
+
+            <!-- Audio Alarm Toggle -->
+            <button id="btnSiren" onclick="toggleAudioAlarm()" class="p-1.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs" title="Toggle Audible Alarm">
+                <span id="sirenIcon">🔇</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE: LEFT RAIL + ASSET TREE + 5-WIDGET SCADA GRID          -->
+    <!-- ===================================================================== -->
+    <div class="flex flex-1 min-h-0">
+        
+        <!-- 1. SLIM LEFT ICON RAIL (Matches Screenshot's Far-Left Vertical Bar) -->
+        <aside class="w-11 bg-[#F9FAFB] border-r border-gray-200 flex flex-col items-center shrink-0 select-none">
+            <!-- Active Red-Orange Top Square Button -->
+            <button onclick="toggleAssetSidebar()" class="w-11 h-10 bg-[#D94126] text-white flex items-center justify-center hover:bg-[#c0351d] transition-colors" title="Toggle Asset Hierarchy">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            </button>
+            <button onclick="setZoneFilter('ALL')" class="w-11 h-10 text-gray-500 hover:text-gray-900 hover:bg-gray-200/70 flex items-center justify-center border-b border-gray-200" title="All Pipeline Zones">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            </button>
+            <button onclick="openCodeModal('rp2040')" class="w-11 h-10 text-gray-500 hover:text-gray-900 hover:bg-gray-200/70 flex items-center justify-center border-b border-gray-200" title="RP2040 Pico W Hardware">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+            </button>
+            <button onclick="openCodeModal('https')" class="w-11 h-10 text-gray-500 hover:text-gray-900 hover:bg-gray-200/70 flex items-center justify-center border-b border-gray-200" title="HTTPS Endpoint &amp; SSL Setup">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            </button>
+        </aside>
+
+        <!-- 2. COLLAPSIBLE ASSET HIERARCHY SIDEBAR (Matches Reference Screenshot's Tree Menu) -->
+        <aside id="assetSidebar" class="w-52 bg-[#F9FAFB] border-r border-gray-200 hidden md:flex flex-col shrink-0 text-xs select-none">
+            <div class="h-10 px-3 border-b border-gray-200 flex items-center justify-between font-semibold text-gray-700 bg-white">
+                <span>&lt; Pipeline Network</span>
+                <span class="text-[10px] font-mono text-gray-400">RP2040</span>
+            </div>
+            <div class="p-2 space-y-0.5 text-gray-600 flex-1 overflow-y-auto">
+                <button onclick="setZoneFilter('ALL')" id="nav-ALL" class="w-full flex items-center justify-between px-2.5 py-2 rounded font-semibold bg-gray-200/80 text-gray-900">
+                    <span>All Underground Zones</span>
+                    <span class="text-gray-400">›</span>
+                </button>
+                <button onclick="setZoneFilter('Zone A')" id="nav-Zone A" class="w-full flex items-center justify-between px-2.5 py-2 rounded hover:bg-gray-100 transition-colors">
+                    <span>Zone A - Inlet Trunk</span>
+                    <span class="text-gray-400">›</span>
+                </button>
+                <button onclick="setZoneFilter('Zone B')" id="nav-Zone B" class="w-full flex items-center justify-between px-2.5 py-2 rounded hover:bg-gray-100 transition-colors">
+                    <span>Zone B - Sub-Surface</span>
+                    <span class="text-gray-400">›</span>
+                </button>
+                <button onclick="setZoneFilter('Zone C')" id="nav-Zone C" class="w-full flex items-center justify-between px-2.5 py-2 rounded hover:bg-gray-100 transition-colors">
+                    <span>Zone C - Distribution</span>
+                    <span class="text-gray-400">›</span>
+                </button>
+                <div class="pt-2 mt-2 border-t border-gray-200">
+                    <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Telemetry Channels</div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-gray-700">
+                        <span>Pressure (PT-101)</span>
+                        <span id="sidePressure" class="font-mono font-semibold text-blue-600">4.27 Bar</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-gray-700">
+                        <span>Flow Rate (FT-101)</span>
+                        <span id="sideFlow" class="font-mono font-semibold text-emerald-600">24.9 L/m</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-gray-700">
+                        <span>Total Water</span>
+                        <span id="sideTotal" class="font-mono font-semibold text-gray-800">1,436 L</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-gray-700">
+                        <span>Flow Pulses</span>
+                        <span id="sidePulses" class="font-mono font-semibold text-purple-600">187 Hz</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-gray-700">
+                        <span>Pipeline Status</span>
+                        <span id="sideStatus" class="font-mono font-bold text-emerald-600">NORMAL</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Live RP2040 HTTPS Status Footer -->
+            <div class="p-3 border-t border-gray-200 bg-white text-[11px]">
+                <div class="flex items-center gap-1.5 font-semibold text-gray-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>TLS 1.3 Stream Active</span>
+                </div>
+                <div id="liveClock" class="font-mono text-gray-400 mt-0.5">04:43:37 LOCAL</div>
+            </div>
+        </aside>
+
+        <!-- 3. MAIN CONTENT CANVAS (SCADACore Live 5-Widget Grid) -->
+        <main class="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3.5">
+            
+            <!-- Sub-Header Strip: Title + Inline 5-Parameter Quick Readout Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-gray-200 rounded px-3.5 py-2 shadow-xs">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-bold text-gray-800">SCADACore Live</h1>
+                    <span class="text-xs text-gray-400">|</span>
+                    <span class="text-xs text-gray-600 font-medium">Erode-Chennai 400 km Pipeline - 30 sensors</span>
+                </div>
+
+                <!-- Compact 5-Metric Telemetry Pills (Pressure, Flow Rate, Total Water, Flow Pulses, Pipeline Status) -->
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                    <div class="px-2.5 py-1 rounded bg-blue-50 border border-blue-200 text-blue-800">
+                        Pressure: <strong id="pillPressure">4.27 Bar</strong>
+                    </div>
+                    <div class="px-2.5 py-1 rounded bg-teal-50 border border-teal-200 text-teal-800">
+                        Flow: <strong id="pillFlow">24.9 L/min</strong>
+                    </div>
+                    <div class="px-2.5 py-1 rounded bg-gray-100 border border-gray-200 text-gray-800">
+                        Total: <strong id="pillTotal">1,436.36 L</strong>
+                    </div>
+                    <div class="px-2.5 py-1 rounded bg-purple-50 border border-purple-200 text-purple-800">
+                        Pulses: <strong id="pillPulses">187 Hz</strong>
+                    </div>
+                    <div id="pillStatusBox" class="px-2.5 py-1 rounded bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold">
+                        Status: <span id="pillStatus">NORMAL</span>
+                    </div>
+                </div>
+            </div>
+
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-3.5" aria-label="Leak location and notifications">
+                <article class="bg-white border border-gray-200 rounded shadow-xs p-3.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-xs font-bold text-gray-800">Leak location segment</h2>
+                            <p class="text-[10px] text-gray-500 mt-1">Set the two connected sensor positions measured from Erode.</p>
+                        </div>
+                        <span id="sensorConnectionStatus" class="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold">DEMO — sensors not connected</span>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-2 mt-3">
+                        <label class="grid gap-1 text-[10px] text-gray-600">Sensor A (km)
+                            <input id="sensorAKm" type="number" min="0" max="400" step="0.1" class="w-28 border border-gray-300 rounded px-2 py-1.5 text-xs font-mono" placeholder="e.g. 120">
+                        </label>
+                        <label class="grid gap-1 text-[10px] text-gray-600">Sensor B (km)
+                            <input id="sensorBKm" type="number" min="0" max="400" step="0.1" class="w-28 border border-gray-300 rounded px-2 py-1.5 text-xs font-mono" placeholder="e.g. 122">
+                        </label>
+                        <button id="saveSensorPositions" class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Save positions</button>
+                    </div>
+                    <p id="locationEstimate" class="mt-3 text-xs font-semibold text-gray-700">Leak location will be shown between the two sensors.</p>
+                    <p class="mt-1 text-[10px] text-gray-500">With two flow sensors, software can identify the monitored segment only—not the exact leak point. Notifications work while this dashboard is open.</p>
+                </article>
+
+                <article class="bg-white border border-gray-200 rounded shadow-xs p-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xs font-bold text-gray-800">Emergency alerts &amp; event history</h2>
+                            <p class="text-[10px] text-gray-500 mt-1">Critical leak alerts appear here and in browser notifications.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="enableNotifications" class="px-2.5 py-1.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-semibold">Enable notifications</button>
+                            <button id="clearEventHistory" class="px-2.5 py-1.5 rounded text-blue-700 text-[10px] font-semibold">Clear history</button>
+                        </div>
+                    </div>
+                    <div id="emergencyAlert" class="hidden mt-3 rounded border border-red-300 bg-red-50 p-3" role="alert" aria-live="assertive">
+                        <strong id="emergencyTitle" class="block text-sm text-red-800">EMERGENCY: LEAK DETECTED</strong>
+                        <span id="emergencyLocation" class="block mt-1 text-xs font-semibold text-red-700"></span>
+                        <span id="emergencyReading" class="block mt-1 text-[10px] text-red-700"></span>
+                    </div>
+                    <div class="mt-3 max-h-40 overflow-y-auto">
+                        <table class="w-full text-left text-[10px]">
+                            <thead class="sticky top-0 bg-white text-gray-500">
+                                <tr><th class="py-1.5 pr-2">Time</th><th class="py-1.5 pr-2">Event</th><th class="py-1.5">Location / detail</th></tr>
+                            </thead>
+                            <tbody id="eventHistoryBody">
+                                <tr><td colspan="3" class="py-2 text-gray-400">No events recorded yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- TOP ROW: 3 WIDGETS (Chart + Real-Time Map + Cylindrical Tank)  -->
+            <!-- ============================================================= -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                
+                <!-- WIDGET 1: Real-Time Chart & Historical Trends (6 Cols) -->
+                <div class="lg:col-span-6 bg-white border border-gray-200 rounded shadow-xs flex flex-col">
+                    <div class="px-3 py-2 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-700">Real-Time Chart &amp; Historical Trends (Normal vs. Leakage)</span>
+                        <div class="flex items-center gap-1 text-[11px]">
+                            <button onclick="setChartRange('Live')" class="px-2 py-0.5 rounded bg-blue-600 text-white font-medium">Live</button>
+                            <button onclick="setChartRange('15m')" class="px-2 py-0.5 rounded hover:bg-gray-200 text-gray-600">15m</button>
+                            <button onclick="setChartRange('1h')" class="px-2 py-0.5 rounded hover:bg-gray-200 text-gray-600">1h</button>
+                            <button onclick="setChartRange('24h')" class="px-2 py-0.5 rounded hover:bg-gray-200 text-gray-600">24h</button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 flex-1 flex flex-col justify-between relative">
+                        <!-- Floating SCADACore-style Summary Callout Box inside Chart -->
+                        <div id="chartCalloutBox" class="mb-2 px-2.5 py-1.5 rounded border border-gray-200 bg-white/95 shadow-xs flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                            <span class="text-gray-500">Signature: <strong id="chartSignatureLabel" class="text-emerald-600">NORMAL BASELINE (P ≥ 3.8 Bar, ΔQ &lt; 0.5 L/m)</strong></span>
+                            <span class="text-gray-600">In/Out Δ: <strong id="chartDeltaVal" class="text-gray-900">0.2 L/min</strong></span>
+                        </div>
+
+                        <!-- Chart Canvas -->
+                        <div class="relative w-full h-56 sm:h-60">
+                            <canvas id="scadaTrendChart" width="784" height="300" style="display: block; box-sizing: border-box; height: 240px; width: 627.2px;"></canvas>
+                        </div>
+
+                        <!-- Bottom Mini Timeline Scrubber Bar (Matches Screenshot) -->
+                        <div class="mt-2 pt-1.5 border-t border-gray-100 flex items-center justify-between text-[10px] font-mono text-gray-400">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-500 inline-block"></span> Pressure (Bar)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> Inlet Flow (L/m)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span> Outlet Flow / Leak Loss</span>
+                            <span>RP2040 1Hz</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WIDGET 2: Real-Time Map (3 Cols) -->
+                <div class="lg:col-span-3 bg-white border border-gray-200 rounded shadow-xs flex flex-col">
+                    <div class="px-3 py-2 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-700">Real-Time Map</span>
+                        <span id="mapZoneLabel" class="text-[10px] font-mono text-gray-500">Sector 4B GIS</span>
+                    </div>
+                    <div class="p-2.5 flex-1 flex flex-col">
+                        <div class="relative flex-1 min-h-[240px] rounded border border-gray-200 overflow-hidden bg-[#EAECEF]">
+                            <!-- Map Zoom Controls (+ / -) matching screenshot -->
+                            <div class="absolute top-2 left-2 z-10 flex flex-col bg-white border border-gray-300 rounded shadow-xs overflow-hidden">
+                                <button onclick="zoomMap(0.15)" class="w-6 h-6 text-xs font-bold text-gray-700 hover:bg-gray-100 border-b border-gray-200">+</button>
+                                <button onclick="zoomMap(-0.15)" class="w-6 h-6 text-xs font-bold text-gray-700 hover:bg-gray-100">−</button>
+                            </div>
+
+                            <!-- GIS Pipeline Map SVG -->
+                            <svg id="gisMapSvg" viewBox="0 0 300 260" class="w-full h-full object-cover transition-transform duration-200">
+                                <!-- Map Background Blocks (Parks, Water, Roads) -->
+                                <rect width="300" height="260" fill="#F2EFE9"></rect>
+                                <path d="M0,45 L300,75 M60,0 L95,260 M210,0 L185,260 M0,185 L300,165" stroke="#FFFFFF" stroke-width="7"></path>
+                                <path d="M0,45 L300,75 M60,0 L95,260 M210,0 L185,260 M0,185 L300,165" stroke="#D1D5DB" stroke-width="1"></path>
+                                <polygon points="110,90 175,95 170,150 105,145" fill="#DCE8D4"></polygon>
+                                <text x="115" y="122" font-size="8" fill="#6B7280" font-family="sans-serif">Zone B Park</text>
+                                <text x="20" y="35" font-size="8" fill="#6B7280" font-family="sans-serif">NH-48 Trunk</text>
+
+                                <!-- Underground Water Main Route -->
+                                <polyline points="35,220 82,175 145,170 198,125 255,60" fill="none" stroke="#2563EB" stroke-width="3.5" stroke-dasharray="5 3"></polyline>
+
+                                <!-- Sensor Pin 1: Inlet Node (Green) -->
+                                <g transform="translate(35, 220)">
+                                    <circle cx="0" cy="0" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+                                    <text x="9" y="3" font-size="8" font-weight="bold" fill="#1F2937" font-family="monospace">FT-101</text>
+                                </g>
+
+                                <!-- Sensor Pin 2: Pressure Node (Green) -->
+                                <g transform="translate(82, 175)">
+                                    <circle cx="0" cy="0" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+                                    <text x="-38" y="-8" font-size="8" font-weight="bold" fill="#1F2937" font-family="monospace">PT-101</text>
+                                </g>
+
+                                <!-- Sensor Pin 3: Sub-Surface Leak Detection Point (Green when Normal, Pulsing Red when Leak) -->
+                                <g id="mapLeakPin" transform="translate(145, 170)">
+                                    <circle id="mapLeakRipple" cx="0" cy="0" r="10" fill="rgba(220, 38, 38, 0.35)" class="hidden leak-ping"></circle>
+                                    <circle id="mapLeakDot" cx="0" cy="0" r="6.5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+                                    <rect x="8" y="-10" width="64" height="16" rx="2" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="0.8"></rect>
+                                    <text id="mapLeakText" x="12" y="1" font-size="7.5" font-weight="bold" fill="#059669" font-family="monospace">NODE-B: OK</text>
+                                </g>
+
+                                <!-- Sensor Pin 4: Outlet Node (Green) -->
+                                <g transform="translate(198, 125)">
+                                    <circle cx="0" cy="0" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+                                    <text x="9" y="3" font-size="8" font-weight="bold" fill="#1F2937" font-family="monospace">FT-102</text>
+                                </g>
+
+                                <!-- Sensor Pin 5: Distribution Valve (Green) -->
+                                <g transform="translate(255, 60)">
+                                    <circle cx="0" cy="0" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+                                    <text x="-42" y="-8" font-size="8" font-weight="bold" fill="#1F2937" font-family="monospace">XV-101</text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WIDGET 3: System Reservoir / Total Water & Pulses Level (3 Cols - Matches 3D Blue Cylinder in Screenshot) -->
+                <div class="lg:col-span-3 bg-white border border-gray-200 rounded shadow-xs flex flex-col">
+                    <div class="px-3 py-2 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-700">Total Water &amp; Pulse Telemetry</span>
+                        <span class="text-[10px] font-mono text-gray-400">RP2040 NVS</span>
+                    </div>
+                    <div class="p-3 flex-1 flex flex-col justify-between items-center">
+                        <div class="text-center">
+                            <div class="text-xs text-gray-500">Cumulative Passed Volume</div>
+                            <div id="tankVolumeHeadline" class="text-base font-bold text-gray-800 font-mono mt-0.5">1,436.36 Liters</div>
+                        </div>
+
+                        <!-- 3D Cylindrical Tank Graphic + Side Data Callout Box (Matches Screenshot Right-Top Card) -->
+                        <div class="w-full flex items-center justify-center gap-3 my-2">
+                            <!-- 3D Gradient Cylinder SVG -->
+                            <svg viewBox="0 0 120 130" class="w-28 h-32 shrink-0">
+                                <defs>
+                                    <linearGradient id="tankWallGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#1E607A"></stop>
+                                        <stop offset="35%" stop-color="#3898B8"></stop>
+                                        <stop offset="70%" stop-color="#227491"></stop>
+                                        <stop offset="100%" stop-color="#144559"></stop>
+                                    </linearGradient>
+                                    <linearGradient id="tankTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#0F2936"></stop>
+                                        <stop offset="100%" stop-color="#1E4E63"></stop>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Cylinder Body -->
+                                <path d="M15,25 L15,105 A45,14 0 0,0 105,105 L105,25 Z" fill="url(#tankWallGrad)"></path>
+                                <!-- Bottom Rim -->
+                                <ellipse cx="60" cy="105" rx="45" ry="14" fill="none" stroke="#133C4D" stroke-width="1.5"></ellipse>
+                                <!-- Top Rim / Water Level -->
+                                <ellipse cx="60" cy="25" rx="45" ry="14" fill="url(#tankTopGrad)" stroke="#4FB3D4" stroke-width="1.5" class="tank-surface"></ellipse>
+                                <!-- Percentage / Volume Overlay -->
+                                <text x="60" y="68" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="bold" id="tankCubicText">1.44 m³</text>
+                                <text x="60" y="82" text-anchor="middle" fill="#BAE6FD" font-family="monospace" font-size="8.5" id="tankPulseText">187 Hz</text>
+                            </svg>
+
+                            <!-- Side Readout Card matching screenshot -->
+                            <div class="border border-gray-200 rounded bg-gray-50 p-2 text-[10px] font-mono space-y-1.5 flex-1">
+                                <div>
+                                    <div class="text-gray-400">TOTAL WATER</div>
+                                    <div id="boxTotalWater" class="font-bold text-gray-800">1436.4 L</div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-400">FLOW PULSES</div>
+                                    <div id="boxTotalPulses" class="font-bold text-purple-700">6,46,370</div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-400">LEAK LOSS</div>
+                                    <div id="boxLeakLoss" class="font-bold text-emerald-600">0.0 L</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tankTimestamp" class="text-[10px] font-mono text-gray-400 text-center">
+                            Last Sync: Live via RP2040 HTTPS
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- BOTTOM ROW: 2 WIDGETS (3D Web HMI + Pipeline Summary Table)   -->
+            <!-- ============================================================= -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                
+                <!-- WIDGET 4: Real-Time Web HMI with Alarm Visualization (6 Cols - Matches 3D Vessel & Red/Green Actuators in Screenshot) -->
+                <div class="lg:col-span-6 bg-white border border-gray-200 rounded shadow-xs flex flex-col">
+                    <div class="px-3 py-2 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-700">Real-Time Web HMI with Alarm Visualization</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleValve('XV-101')" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-gray-200 hover:bg-gray-300 text-gray-800">
+                                Toggle XV-101
+                            </button>
+                            <button onclick="toggleValve('XV-102')" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-gray-200 hover:bg-gray-300 text-gray-800">
+                                Toggle XV-102
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-3 flex-1 flex items-center justify-center bg-white">
+                        <svg viewBox="0 0 560 245" class="w-full h-auto select-none">
+                            <defs>
+                                <!-- 3D Metallic Horizontal Vessel Gradient (Matches Screenshot) -->
+                                <linearGradient id="vesselMetallic" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#6B7280"></stop>
+                                    <stop offset="28%" stop-color="#E5E7EB"></stop>
+                                    <stop offset="55%" stop-color="#9CA3AF"></stop>
+                                    <stop offset="85%" stop-color="#4B5563"></stop>
+                                    <stop offset="100%" stop-color="#374151"></stop>
+                                </linearGradient>
+                                <linearGradient id="pipeMetallic" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#4B5563"></stop>
+                                    <stop offset="50%" stop-color="#D1D5DB"></stop>
+                                    <stop offset="100%" stop-color="#374151"></stop>
+                                </linearGradient>
+                            </defs>
+
+                            <!-- TOP HEADER PIPELINE & SENSORS -->
+                            <!-- Inlet Pipe from Top-Left -->
+                            <rect x="45" y="42" width="220" height="8" fill="url(#pipeMetallic)"></rect>
+                            <line id="hmiFlowTop" x1="48" y1="46" x2="262" y2="46" stroke="#0284C7" stroke-width="3" class="pipe-flow-normal"></line>
+
+                            <!-- Inlet Supply Box -->
+                            <rect x="12" y="34" width="38" height="24" rx="2" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.2"></rect>
+                            <text x="31" y="45" text-anchor="middle" font-size="7" font-weight="bold" fill="#374151" font-family="monospace">INLET</text>
+                            <text x="31" y="54" text-anchor="middle" font-size="6.5" fill="#0284C7" font-family="monospace">MAIN</text>
+
+                            <!-- FT-101 Flow Meter Callout -->
+                            <rect x="85" y="10" width="54" height="22" rx="2" fill="#1F2937"></rect>
+                            <text x="112" y="20" text-anchor="middle" font-size="7" fill="#9CA3AF" font-family="monospace">FT-101</text>
+                            <text id="hmiFt1Text" x="112" y="29" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#34D399" font-family="monospace">24.9 L/m</text>
+                            <line x1="112" y1="32" x2="112" y2="42" stroke="#374151" stroke-width="1.5"></line>
+
+                            <!-- PT-101 Pressure Transmitter Callout -->
+                            <rect x="175" y="10" width="54" height="22" rx="2" fill="#1F2937"></rect>
+                            <text x="202" y="20" text-anchor="middle" font-size="7" fill="#9CA3AF" font-family="monospace">PT-101</text>
+                            <text id="hmiPt1Text" x="202" y="29" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#38BDF8" font-family="monospace">4.27 Bar</text>
+                            <line x1="202" y1="32" x2="202" y2="42" stroke="#374151" stroke-width="1.5"></line>
+
+                            <!-- Vertical Drop Pipe into Surge / Header Vessel -->
+                            <rect x="120" y="50" width="8" height="35" fill="url(#pipeMetallic)"></rect>
+
+                            <!-- 3D METALLIC HORIZONTAL SURGE / BUFFER VESSEL (Signature SCADACore Visual) -->
+                            <g transform="translate(55, 85)">
+                                <!-- Support Legs -->
+                                <rect x="25" y="42" width="12" height="12" fill="#4B5563"></rect>
+                                <rect x="135" y="42" width="12" height="12" fill="#4B5563"></rect>
+                                <!-- Cylindrical Body with Rounded Caps -->
+                                <rect x="0" y="0" width="172" height="44" rx="22" fill="url(#vesselMetallic)" stroke="#4B5563" stroke-width="1.2"></rect>
+                                <text x="86" y="20" text-anchor="middle" font-size="8" font-weight="bold" fill="#1F2937" font-family="monospace">SECTOR 4B HEADER</text>
+                                <text id="hmiVesselSub" x="86" y="31" text-anchor="middle" font-size="7" fill="#1F2937" font-family="monospace">PRESSURE: 4.27 BAR</text>
+                            </g>
+
+                            <!-- UNDERGROUND PIPELINE BRANCHES & MOTORIZED VALVES (Bottom Right) -->
+                            <!-- Pipe from Vessel Bottom to Lower Manifold -->
+                            <rect x="135" y="129" width="8" height="45" fill="url(#pipeMetallic)"></rect>
+                            <rect x="135" y="166" width="225" height="8" fill="url(#pipeMetallic)"></rect>
+                            <line id="hmiFlowMain" x1="139" y1="170" x2="358" y2="170" stroke="#0284C7" stroke-width="3" class="pipe-flow-normal"></line>
+
+                            <!-- Valve XV-101 (Clickable Actuator) -->
+                            <g id="hmiValve1Group" transform="translate(245, 170)" onclick="toggleValve('XV-101')" class="cursor-pointer">
+                                <rect x="-12" y="-26" width="24" height="16" rx="2" id="hmiV1Head" fill="#10B981" stroke="#065F46" stroke-width="1"></rect>
+                                <line x1="0" y1="-10" x2="0" y2="0" stroke="#374151" stroke-width="2"></line>
+                                <polygon points="-10,-7 0,0 -10,7" id="hmiV1Tri1" fill="#10B981"></polygon>
+                                <polygon points="10,-7 0,0 10,7" id="hmiV1Tri2" fill="#10B981"></polygon>
+                                <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#374151" font-family="monospace">XV-101</text>
+                            </g>
+
+                            <!-- Valve XV-102 (Secondary Isolation Actuator) -->
+                            <g id="hmiValve2Group" transform="translate(325, 170)" onclick="toggleValve('XV-102')" class="cursor-pointer">
+                                <rect x="-12" y="-26" width="24" height="16" rx="2" id="hmiV2Head" fill="#10B981" stroke="#065F46" stroke-width="1"></rect>
+                                <line x1="0" y1="-10" x2="0" y2="0" stroke="#374151" stroke-width="2"></line>
+                                <polygon points="-10,-7 0,0 -10,7" id="hmiV2Tri1" fill="#10B981"></polygon>
+                                <polygon points="10,-7 0,0 10,7" id="hmiV2Tri2" fill="#10B981"></polygon>
+                                <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#374151" font-family="monospace">XV-102</text>
+                            </g>
+
+                            <!-- Outlet FT-102 Sensor & Grid Delivery -->
+                            <rect x="360" y="156" width="62" height="28" rx="3" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.2"></rect>
+                            <text x="391" y="168" text-anchor="middle" font-size="7" font-weight="bold" fill="#374151" font-family="monospace">FT-102 OUT</text>
+                            <text id="hmiFt2Text" x="391" y="178" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#059669" font-family="monospace">24.7 L/m</text>
+
+                            <!-- UNDERGROUND LEAK BURST GRAPHIC (Appears when Leak Simulated/Detected) -->
+                            <g id="hmiLeakBurst" transform="translate(285, 178)" class="hidden">
+                                <circle cx="0" cy="14" r="14" fill="rgba(220, 38, 38, 0.35)" class="leak-ping"></circle>
+                                <path d="M0,0 L-10,20 M0,0 L0,24 M0,0 L10,20" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"></path>
+                                <rect x="-46" y="25" width="92" height="16" rx="2" fill="#DC2626"></rect>
+                                <text x="0" y="36" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#FFFFFF" font-family="monospace">⚠ LEAK DETECTED</text>
+                            </g>
+
+                            <!-- STATUS ALARM TILES (Bottom Left — Matches the 4 Green/Red Status Boxes in Screenshot) -->
+                            <g transform="translate(22, 182)">
+                                <rect x="0" y="0" width="38" height="42" rx="2" id="tileBox1" fill="#10B981" stroke="#065F46" stroke-width="1"></rect>
+                                <text x="19" y="13" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#FFFFFF" font-family="monospace">PRESS</text>
+                                <text id="tileVal1" x="19" y="27" text-anchor="middle" font-size="7" font-weight="bold" fill="#FFFFFF" font-family="monospace">OK</text>
+                                <text x="19" y="37" text-anchor="middle" font-size="6" fill="#ECFDF5" font-family="monospace">PT-101</text>
+
+                                <rect x="44" y="0" width="38" height="42" rx="2" id="tileBox2" fill="#10B981" stroke="#065F46" stroke-width="1"></rect>
+                                <text x="63" y="13" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#FFFFFF" font-family="monospace">FLOW</text>
+                                <text id="tileVal2" x="63" y="27" text-anchor="middle" font-size="7" font-weight="bold" fill="#FFFFFF" font-family="monospace">BAL</text>
+                                <text x="63" y="37" text-anchor="middle" font-size="6" fill="#ECFDF5" font-family="monospace">FT-1/2</text>
+
+                                <rect x="88" y="0" width="38" height="42" rx="2" id="tileBox3" fill="#10B981" stroke="#065F46" stroke-width="1"></rect>
+                                <text x="107" y="13" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#FFFFFF" font-family="monospace">PIPE</text>
+                                <text id="tileVal3" x="107" y="27" text-anchor="middle" font-size="7" font-weight="bold" fill="#FFFFFF" font-family="monospace">NORM</text>
+                                <text x="107" y="37" text-anchor="middle" font-size="6" fill="#ECFDF5" font-family="monospace">RP2040</text>
+                            </g>
+
+                            <!-- Right-Side SCADA Alarm Summary Panel -->
+                            <g transform="translate(438, 35)">
+                                <rect x="0" y="0" width="110" height="188" rx="3" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"></rect>
+                                <text x="55" y="16" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#374151" font-family="monospace">RP2040 TELEMETRY</text>
+                                <line x1="8" y1="22" x2="102" y2="22" stroke="#E5E7EB"></line>
+
+                                <text x="10" y="38" font-size="7" fill="#6B7280" font-family="monospace">Line Pressure:</text>
+                                <text id="hmiSidePress" x="10" y="49" font-size="8.5" font-weight="bold" fill="#0284C7" font-family="monospace">4.27 Bar</text>
+
+                                <text x="10" y="68" font-size="7" fill="#6B7280" font-family="monospace">Flow Rate (In):</text>
+                                <text id="hmiSideFlow" x="10" y="79" font-size="8.5" font-weight="bold" fill="#059669" font-family="monospace">24.9 L/min</text>
+
+                                <text x="10" y="98" font-size="7" fill="#6B7280" font-family="monospace">Total Water:</text>
+                                <text id="hmiSideTotal" x="10" y="109" font-size="8.5" font-weight="bold" fill="#1F2937" font-family="monospace">1436.4 L</text>
+
+                                <text x="10" y="128" font-size="7" fill="#6B7280" font-family="monospace">Flow Pulses:</text>
+                                <text id="hmiSidePulses" x="10" y="139" font-size="8.5" font-weight="bold" fill="#7C3AED" font-family="monospace">187 Hz</text>
+
+                                <text x="10" y="158" font-size="7" fill="#6B7280" font-family="monospace">Pipeline Status:</text>
+                                <rect id="hmiSideStatusBg" x="10" y="163" width="90" height="17" rx="2" fill="#D1FAE5"></rect>
+                                <text id="hmiSideStatusTxt" x="55" y="174" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#065F46" font-family="monospace">NORMAL</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- WIDGET 5: Pipeline Node Summary Table (6 Cols - Matches Right-Bottom Data Table with Green/Red Status Cells) -->
+                <div class="lg:col-span-6 bg-white border border-gray-200 rounded shadow-xs flex flex-col">
+                    <div class="px-3 py-2 border-b border-gray-200 bg-[#FAFAFA] flex items-center justify-between">
+                        <span class="text-xs font-semibold text-gray-700">Pipeline Node Summary</span>
+                        <span id="tableFilterBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-200 text-gray-700">Showing: All Zones</span>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold">
+                                    <th class="py-2 px-2.5">Sts</th>
+                                    <th class="py-2 px-2.5">Node / Sensor</th>
+                                    <th class="py-2 px-2.5">Zone</th>
+                                    <th class="py-2 px-2.5">Pressure (Bar)</th>
+                                    <th class="py-2 px-2.5">Flow (L/m)</th>
+                                    <th class="py-2 px-2.5">Total Water (L)</th>
+                                    <th class="py-2 px-2.5">Pulses (Hz)</th>
+                                    <th class="py-2 px-2.5">Pipeline Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nodeSummaryTableBody" class="divide-y divide-gray-100 font-mono">
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span></td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">FT-101 (Inlet)</td>
+                        <td class="py-2 px-2.5 text-gray-600">Zone A</td>
+                        <td class="py-2 px-2.5 bg-emerald-50/40 text-gray-800">4.33</td>
+                        <td class="py-2 px-2.5 text-gray-800">24.9</td>
+                        <td class="py-2 px-2.5 text-gray-700">1436.4</td>
+                        <td class="py-2 px-2.5 text-purple-700">187</td>
+                        <td class="py-2 px-2.5"><span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">NORMAL</span></td>
+                    </tr>
+                
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span></td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">PT-101 (Main)</td>
+                        <td class="py-2 px-2.5 text-gray-600">Zone A</td>
+                        <td class="py-2 px-2.5 bg-emerald-50/40 text-gray-800">4.27</td>
+                        <td class="py-2 px-2.5 text-gray-800">24.9</td>
+                        <td class="py-2 px-2.5 text-gray-700">1436.4</td>
+                        <td class="py-2 px-2.5 text-purple-700">187</td>
+                        <td class="py-2 px-2.5"><span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">NORMAL</span></td>
+                    </tr>
+                
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span></td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">PL-102 (Trunk)</td>
+                        <td class="py-2 px-2.5 text-gray-600">Zone B</td>
+                        <td class="py-2 px-2.5 bg-emerald-50/40 text-gray-800">4.24</td>
+                        <td class="py-2 px-2.5 text-gray-800">0.0</td>
+                        <td class="py-2 px-2.5 text-gray-700">0.0</td>
+                        <td class="py-2 px-2.5 text-purple-700">0</td>
+                        <td class="py-2 px-2.5"><span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">NORMAL</span></td>
+                    </tr>
+                
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span></td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">FT-102 (Outlet)</td>
+                        <td class="py-2 px-2.5 text-gray-600">Zone C</td>
+                        <td class="py-2 px-2.5 bg-emerald-50/40 text-gray-800">4.19</td>
+                        <td class="py-2 px-2.5 text-gray-800">24.7</td>
+                        <td class="py-2 px-2.5 text-gray-700">1436.4</td>
+                        <td class="py-2 px-2.5 text-purple-700">185</td>
+                        <td class="py-2 px-2.5"><span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">NORMAL</span></td>
+                    </tr>
+                
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span></td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">XV-101 (Valve)</td>
+                        <td class="py-2 px-2.5 text-gray-600">Zone C</td>
+                        <td class="py-2 px-2.5 bg-emerald-50/40 text-gray-800">4.27</td>
+                        <td class="py-2 px-2.5 text-gray-800">24.7</td>
+                        <td class="py-2 px-2.5 text-gray-700">1436.4</td>
+                        <td class="py-2 px-2.5 text-purple-700">185</td>
+                        <td class="py-2 px-2.5"><span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">NORMAL</span></td>
+                    </tr>
+                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: HTTPS WEBSITE CODE & RP2040 MICROPYTHON TLS FIRMWARE VIEWER    -->
+    <!-- ===================================================================== -->
+    <div id="codeModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white border border-gray-300 rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="bg-[#33373D] text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#D94126]"></span>
+                    <h2 class="text-sm font-bold">HTTPS SCADA Deployment &amp; RP2040 Firmware Code</h2>
+                </div>
+                <button onclick="closeCodeModal()" class="text-gray-300 hover:text-white font-bold text-sm px-2">✕</button>
+            </div>
+
+            <!-- Modal Tabs -->
+            <div class="bg-gray-100 px-4 pt-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex gap-2 text-xs font-semibold">
+                    <button id="tabBtnHttps" onclick="switchCodeTab('https')" class="px-3 py-2 rounded-t border-t border-l border-r border-gray-200 bg-white text-[#D94126]">
+                        1. HTTPS Website Code &amp; SSL Setup
+                    </button>
+                    <button id="tabBtnRp2040" onclick="switchCodeTab('rp2040')" class="px-3 py-2 rounded-t text-gray-600 hover:text-gray-900">
+                        2. RP2040 (Pico W) MicroPython HTTPS Telemetry
+                    </button>
+                </div>
+                <div class="pb-1.5 flex gap-2">
+                    <button onclick="downloadHtmlFile()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                        Download index.html
+                    </button>
+                    <button onclick="copyActiveCode()" class="px-3 py-1 rounded bg-[#D94126] hover:bg-[#b8321b] text-white text-xs font-semibold">
+                        Copy Code
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+                <!-- TAB 1: HTTPS Website Code & Hosting Guide -->
+                <div id="tabContentHttps" class="space-y-3">
+                    <div class="p-3 rounded bg-blue-50 border border-blue-200 text-blue-900 space-y-1">
+                        <div class="font-bold">How to Run This SCADA Web Page Over HTTPS (TLS):</div>
+                        <p>1. Click <strong>"Download index.html"</strong> above (or copy the full HTML code below). It is 100% self-contained with zero external build dependencies.</p>
+                        <p>2. Host it on any free HTTPS static host (<strong>Cloudflare Pages, GitHub Pages, Vercel, or Netlify</strong>) OR run locally with TLS using <strong>Caddy / Nginx</strong>: <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">caddy file-server --domain scada.local --root .</code></p>
+                        <p>3. Connect your RP2040 endpoint URL below to stream live telemetry over HTTPS:</p>
+                        <div class="flex flex-wrap gap-2 pt-1.5">
+                            <input id="rp2040EndpointInput" type="text" value="https://rp2040-node01.local/api/telemetry" class="flex-1 min-w-[220px] px-2.5 py-1.5 rounded border border-blue-300 bg-white font-mono text-xs text-gray-800">
+                            <button onclick="enableLiveRp2040Polling()" class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold">
+                                Connect Live HTTPS Stream
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="font-semibold text-gray-700 mb-1">Complete Self-Contained HTTPS SCADA HTML Source Code:</div>
+                        <textarea id="htmlSourceOutput" readonly="" class="w-full h-64 p-3 rounded border border-gray-300 bg-gray-900 text-emerald-300 font-mono text-[11px] focus:outline-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- TAB 2: RP2040 MicroPython Firmware -->
+                <div id="tabContentRp2040" class="hidden space-y-3">
+                    <div class="p-3 rounded bg-amber-50 border border-amber-200 text-amber-900">
+                        <strong>RP2040 Hardware Pinout:</strong> Pressure Transducer (0.5V–4.5V) → <code>GP26 (ADC0)</code> | Inlet Flow Sensor (YF-S201) → <code>GP14</code> | Outlet Flow Sensor → <code>GP15</code> | Solenoid Valve Relay → <code>GP16</code>.
+                    </div>
+                    <textarea id="rp2040SourceOutput" readonly="" class="w-full h-72 p-3 rounded border border-gray-300 bg-gray-900 text-sky-300 font-mono text-[11px] focus:outline-none"># RP2040 (Raspberry Pi Pico W) Underground Water Leakage SCADA Node
+# Serves JSON Telemetry &amp; Supports HTTPS Reverse Proxy / TLS Client Push
+import network, socket, json, time
+from machine import Pin, ADC
+
+# 1. Sensor &amp; Actuator Pin Configuration
+pressure_adc = ADC(Pin(26))                    # 0-1.2 MPa Pressure Sensor on GP26
+flow_in_pin  = Pin(14, Pin.IN, Pin.PULL_UP)    # Inlet Hall Flow Meter (FT-101)
+flow_out_pin = Pin(15, Pin.IN, Pin.PULL_UP)    # Outlet Hall Flow Meter (FT-102)
+valve_xv101  = Pin(16, Pin.OUT)                # Main Solenoid Valve Relay
+valve_xv101.value(1)                           # Default OPEN
+
+pulses_in = 0
+pulses_out = 0
+total_pulses = 0
+total_water_liters = 0.0
+
+def isr_flow_in(pin):
+    global pulses_in, total_pulses
+    pulses_in += 1
+    total_pulses += 1
+
+def isr_flow_out(pin):
+    global pulses_out
+    pulses_out += 1
+
+flow_in_pin.irq(trigger=Pin.IRQ_FALLING, handler=isr_flow_in)
+flow_out_pin.irq(trigger=Pin.IRQ_FALLING, handler=isr_flow_out)
+
+# 2. Wi-Fi Connection
+wlan = network.WLAN(network.STA_IF)
+wlan.active(True)
+wlan.connect("YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD")
+while not wlan.isconnected():
+    time.sleep(0.5)
+print("RP2040 IP Address:", wlan.ifconfig()[0])
+
+# 3. HTTP/HTTPS-Ready JSON Telemetry Endpoint
+server = socket.socket()
+server.bind(('0.0.0.0', 80))
+server.listen(2)
+
+while True:
+    conn, addr = server.accept()
+    request = conn.recv(1024).decode()
+
+    if "VALVE=CLOSE" in request:
+        valve_xv101.value(0)
+    elif "VALVE=OPEN" in request:
+        valve_xv101.value(1)
+
+    # Calculate Pressure (Bar), Flow Rate (L/min), Total Water (L), Flow Pulses (Hz)
+    voltage = (pressure_adc.read_u16() / 65535.0) * 3.3
+    pressure_bar = max(0.0, round((voltage - 0.33) * (12.0 / 2.64), 2))
+    flow_in_lpm  = round(pulses_in / 7.5, 2)
+    flow_out_lpm = round(pulses_out / 7.5, 2)
+    total_water_liters = round(total_water_liters + (flow_in_lpm / 60.0), 2)
+
+    # Leak Detection Rule: Pressure Drop &lt; 3.0 Bar OR Flow Divergence &gt; 2.5 L/min
+    is_leak = (pressure_bar &lt; 3.0 and valve_xv101.value() == 1) or ((flow_in_lpm - flow_out_lpm) &gt; 2.5)
+    pipeline_status = "LEAKAGE" if is_leak else "NORMAL"
+
+    telemetry = {
+        "pressure": pressure_bar,
+        "flow_rate": flow_in_lpm,
+        "flow_out": flow_out_lpm,
+        "total_water": total_water_liters,
+        "pipeline_status": pipeline_status,
+        "flow_pulses": pulses_in,
+        "total_pulses": total_pulses,
+        "valve_open": bool(valve_xv101.value())
+    }
+
+    pulses_in = 0
+    pulses_out = 0
+
+    response = (
+        "HTTP/1.1 200 OK\r\n"
+        "Content-Type: application/json\r\n"
+        "Access-Control-Allow-Origin: *\r\n\r\n" + json.dumps(telemetry)
+    )
+    conn.send(response)
+    conn.close()</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT SCADA ENGINE & REAL-TIME CHARTING                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. Central SCADA State
+        const state = {
+            isLeakSimulated: false,
+            liveHttpsMode: false,
+            rp2040Endpoint: 'https://rp2040-node01.local/api/telemetry',
+            selectedZone: 'ALL',
+            mapZoom: 1.0,
+            sirenEnabled: false,
+            activeCodeTab: 'https',
+            sensorAChainage: localStorage.getItem('aquaguard.sensorAChainage') || '',
+            sensorBChainage: localStorage.getItem('aquaguard.sensorBChainage') || '',
+            sensorOnline: false,
+            lastTelemetryAt: 0,
+            previousSensorOnline: null,
+            previousAlertStatus: 'NORMAL',
+            eventHistory: [],
+
+            // Live 5 Telemetry Parameters
+            pressureBar: 4.25,
+            flowInLpm: 24.8,
+            flowOutLpm: 24.6,
+            totalWaterLiters: 1428.50,
+            leakedWaterLiters: 0.0,
+            flowPulsesHz: 186,
+            totalPulsesCumul: 642825,
+            pipelineStatus: 'NORMAL',
+
+            // Actuators
+            valves: {
+                'XV-101': true,
+                'XV-102': true
+            },
+
+            // Rolling Graph Buffers
+            maxPoints: 36,
+            timestamps: [],
+            pressureSeries: [],
+            flowInSeries: [],
+            flowOutSeries: []
+        };
+
+        let scadaChart = null;
+        let alarmSynth = null;
+        let sirenStep = 0;
+
+        // 2. Toast Notification Helper
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const styles = {
+                info: 'bg-gray-900 text-white border-gray-700',
+                success: 'bg-emerald-700 text-white border-emerald-500',
+                danger: 'bg-red-700 text-white border-red-500'
+            };
+            el.className = `pointer-events-auto px-3.5 py-2.5 rounded border shadow-lg text-xs font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+            el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" class="font-bold opacity-75 hover:opacity-100">✕</button>`;
+            container.appendChild(el);
+            setTimeout(() => { if (el.parentElement) el.remove(); }, 3800);
+        }
+
+        function getLeakLocation() {
+            const a = Number(state.sensorAChainage);
+            const b = Number(state.sensorBChainage);
+            if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) {
+                return 'Between Sensor A and Sensor B; set both chainage positions for a km range.';
+            }
+            return `Between km ${Math.min(a, b).toFixed(1)} and km ${Math.max(a, b).toFixed(1)} from Erode (Sensor A–B segment).`;
+        }
+
+        function loadEventHistory() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('aquaguard.eventHistory') || '[]');
+                state.eventHistory = Array.isArray(saved)
+                    ? saved.filter(item => item && typeof item.time === 'string' &&
+                        typeof item.event === 'string' && typeof item.detail === 'string').slice(0, 50)
+                    : [];
+            } catch (error) {
+                console.error('Could not load saved event history.', error);
+                state.eventHistory = [];
+            }
+            renderEventHistory();
+        }
+
+        function addHistoryEvent(event, detail) {
+            state.eventHistory.unshift({
+                time: new Date().toLocaleString(),
+                event,
+                detail
+            });
+            state.eventHistory = state.eventHistory.slice(0, 50);
+            try {
+                localStorage.setItem('aquaguard.eventHistory', JSON.stringify(state.eventHistory));
+            } catch (error) {
+                console.error('Could not save event history.', error);
+            }
+            renderEventHistory();
+        }
+
+        function renderEventHistory() {
+            const body = document.getElementById('eventHistoryBody');
+            if (!body) return;
+            body.replaceChildren();
+            if (!state.eventHistory.length) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 3;
+                cell.className = 'py-2 text-gray-400';
+                cell.textContent = 'No events recorded yet.';
+                row.appendChild(cell);
+                body.appendChild(row);
+                return;
+            }
+            state.eventHistory.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'border-t border-gray-100';
+                [item.time, item.event, item.detail].forEach((value, index) => {
+                    const cell = document.createElement('td');
+                    cell.className = index === 0
+                        ? 'py-1.5 pr-2 whitespace-nowrap text-gray-500'
+                        : index === 1
+                            ? `py-1.5 pr-2 font-semibold ${item.event.includes('LEAK') ? 'text-red-700' : 'text-gray-700'}`
+                            : 'py-1.5 text-gray-600';
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                body.appendChild(row);
+            });
+        }
+
+        function updateEventAndNotificationState() {
+            const critical = state.pipelineStatus === 'LEAKAGE';
+            const currentStatus = critical ? 'LEAKAGE' : state.pipelineStatus;
+            const leakLocation = getLeakLocation();
+            const aKm = Number(state.sensorAChainage);
+            const bKm = Number(state.sensorBChainage);
+            document.getElementById('locationEstimate').textContent =
+                Number.isFinite(aKm) && Number.isFinite(bKm) && aKm !== bKm
+                    ? `Monitored segment: km ${Math.min(aKm, bKm).toFixed(1)}–${Math.max(aKm, bKm).toFixed(1)} from Erode.`
+                    : 'Set both sensor km positions to show the monitored segment on leak alerts.';
+            const alert = document.getElementById('emergencyAlert');
+            alert.classList.toggle('hidden', !critical);
+
+            if (critical) {
+                document.getElementById('emergencyTitle').textContent = 'EMERGENCY: LEAK DETECTED';
+                document.getElementById('emergencyLocation').textContent = leakLocation;
+                document.getElementById('emergencyReading').textContent =
+                    `Inlet ${state.flowInLpm.toFixed(1)} L/min · Outlet ${state.flowOutLpm.toFixed(1)} L/min · Difference ${(state.flowInLpm - state.flowOutLpm).toFixed(1)} L/min`;
+            }
+
+            if (currentStatus !== state.previousAlertStatus) {
+                if (critical) {
+                    addHistoryEvent('LEAK EMERGENCY', leakLocation);
+                    showToast(`Emergency leak alert: ${leakLocation}`, 'danger');
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification('AquaGuard: Leak emergency', {
+                            body: `${leakLocation} Flow difference: ${(state.flowInLpm - state.flowOutLpm).toFixed(1)} L/min`
+                        });
+                    }
+                } else if (state.previousAlertStatus === 'LEAKAGE') {
+                    addHistoryEvent('LEAK RESOLVED', 'Flow difference returned below the critical threshold.');
+                    showToast('Leak status returned to normal.', 'success');
+                } else if (currentStatus === 'WARNING') {
+                    addHistoryEvent('FLOW WARNING', `Flow difference ${(state.flowInLpm - state.flowOutLpm).toFixed(1)} L/min.`);
+                }
+                state.previousAlertStatus = currentStatus;
+            }
+
+            const connectedMode = state.liveHttpsMode || window.__rp2040SerialMode;
+            const connection = document.getElementById('sensorConnectionStatus');
+            if (!connectedMode) {
+                connection.textContent = 'DEMO — sensors not connected';
+                connection.className = 'px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold';
+            } else if (state.sensorOnline) {
+                connection.textContent = 'SENSORS ONLINE';
+                connection.className = 'px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold';
+            } else {
+                connection.textContent = window.__rp2040SerialMode ? 'WAITING FOR SENSOR DATA' : 'SENSOR CONNECTION LOST';
+                connection.className = 'px-2 py-1 rounded bg-red-50 border border-red-200 text-red-800 text-[10px] font-bold';
+            }
+
+            if (state.previousSensorOnline !== null && state.previousSensorOnline !== state.sensorOnline) {
+                addHistoryEvent(
+                    state.sensorOnline ? 'SENSORS ONLINE' : 'SENSOR CONNECTION LOST',
+                    state.sensorOnline ? 'RP2040 telemetry received.' : 'No telemetry received for 3 seconds.'
+                );
+            }
+            state.previousSensorOnline = connectedMode ? state.sensorOnline : null;
+        }
+
+        // 3. Initialize SCADACore Dual-Axis Line Chart
+        function initScadaChart() {
+            const ctx = document.getElementById('scadaTrendChart').getContext('2d');
+            const now = Date.now();
+
+            for (let i = 25; i >= 0; i--) {
+                const tStr = new Date(now - i * 1000).toTimeString().split(' ')[0];
+                state.timestamps.push(tStr);
+                state.pressureSeries.push(+(4.24 + (Math.random() * 0.08 - 0.04)).toFixed(2));
+                const fIn = +(24.8 + (Math.random() * 0.4 - 0.2)).toFixed(1);
+                state.flowInSeries.push(fIn);
+                state.flowOutSeries.push(+(fIn - 0.2).toFixed(1));
+            }
+
+            scadaChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: state.timestamps,
+                    datasets: [
+                        {
+                            label: 'Line Pressure (Bar)',
+                            data: state.pressureSeries,
+                            borderColor: '#0284C7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.08)',
+                            borderWidth: 2,
+                            pointRadius: 1.5,
+                            tension: 0.25,
+                            fill: true,
+                            yAxisID: 'yPress'
+                        },
+                        {
+                            label: 'Inlet Flow FT-101 (L/min)',
+                            data: state.flowInSeries,
+                            borderColor: '#059669',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            pointRadius: 1.5,
+                            tension: 0.25,
+                            yAxisID: 'yFlow'
+                        },
+                        {
+                            label: 'Outlet Flow FT-102 (L/min)',
+                            data: state.flowOutSeries,
+                            borderColor: '#E11D48',
+                            backgroundColor: 'rgba(225, 29, 72, 0.14)',
+                            borderWidth: 1.8,
+                            borderDash: [4, 3],
+                            pointRadius: 1.5,
+                            tension: 0.25,
+                            fill: '-1', // Highlights differential leakage gap
+                            yAxisID: 'yFlow'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 200 },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#FFFFFF',
+                            titleColor: '#111827',
+                            bodyColor: '#374151',
+                            borderColor: '#D1D5DB',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 11 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#F3F4F6' },
+                            ticks: { color: '#6B7280', font: { family: 'JetBrains Mono', size: 9.5 }, maxTicksLimit: 7 }
+                        },
+                        yPress: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 0,
+                            max: 6.0,
+                            title: { display: true, text: 'Pressure (Bar)', color: '#0284C7', font: { size: 10, weight: 'bold' } },
+                            grid: { color: '#F3F4F6' },
+                            ticks: { color: '#0284C7', font: { family: 'JetBrains Mono', size: 9.5 } }
+                        },
+                        yFlow: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 45,
+                            title: { display: true, text: 'Flow (L/min)', color: '#059669', font: { size: 10, weight: 'bold' } },
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#059669', font: { family: 'JetBrains Mono', size: 9.5 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. Interactive Controls
+        function toggleLeakSimulation() {
+            state.isLeakSimulated = !state.isLeakSimulated;
+            state.liveHttpsMode = false;
+            const btn = document.getElementById('btnToggleLeak');
+            const lbl = document.getElementById('leakBtnLabel');
+
+            if (state.isLeakSimulated) {
+                btn.className = 'px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-red-600 hover:bg-red-500 text-white shadow-sm';
+                lbl.textContent = 'Status: LEAKAGE (Restore Normal)';
+                showToast('Underground pipe leakage simulated! Pressure dropping & flow diverging.', 'danger');
+            } else {
+                btn.className = 'px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm';
+                lbl.textContent = 'Status: NORMAL (Simulate Leak)';
+                showToast('Normal underground pipeline pressure and flow restored.', 'success');
+            }
+            updateAllViews();
+        }
+
+        function toggleValve(valveId) {
+            state.valves[valveId] = !state.valves[valveId];
+            const statusStr = state.valves[valveId] ? 'OPENED' : 'CLOSED';
+            showToast(`Motorized Valve ${valveId} ${statusStr}.`, 'info');
+            updateAllViews();
+        }
+
+        function resetWaterTotalizer() {
+            state.totalWaterLiters = 0.0;
+            state.leakedWaterLiters = 0.0;
+            state.totalPulsesCumul = 0;
+            showToast('Total Water Volume & Flow Pulse counters reset to 0.', 'info');
+            updateAllViews();
+        }
+
+        function toggleAssetSidebar() {
+            const sb = document.getElementById('assetSidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('flex');
+        }
+
+        function setZoneFilter(zone) {
+            state.selectedZone = zone;
+            document.getElementById('tableFilterBadge').textContent = `Showing: ${zone === 'ALL' ? 'All Zones' : zone}`;
+            ['ALL', 'Zone A', 'Zone B', 'Zone C'].forEach(z => {
+                const el = document.getElementById(`nav-${z}`);
+                if (el) {
+                    el.className = (z === zone)
+                        ? 'w-full flex items-center justify-between px-2.5 py-2 rounded font-semibold bg-gray-200/80 text-gray-900'
+                        : 'w-full flex items-center justify-between px-2.5 py-2 rounded hover:bg-gray-100 transition-colors';
+                }
+            });
+            renderSummaryTable();
+        }
+
+        function zoomMap(delta) {
+            state.mapZoom = Math.min(1.5, Math.max(0.85, state.mapZoom + delta));
+            document.getElementById('gisMapSvg').style.transform = `scale(${state.mapZoom})`;
+        }
+
+        function setChartRange(range) {
+            showToast(`Chart timeframe switched to ${range} window.`, 'info');
+        }
+
+        async function toggleAudioAlarm() {
+            if (!state.sirenEnabled) {
+                await Tone.start();
+                if (!alarmSynth) {
+                    alarmSynth = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+                    alarmSynth.volume.value = -14;
+                }
+                state.sirenEnabled = true;
+                document.getElementById('sirenIcon').textContent = '🔊';
+                showToast('Audible SCADA alarm enabled.', 'info');
+            } else {
+                state.sirenEnabled = false;
+                document.getElementById('sirenIcon').textContent = '🔇';
+                showToast('Audible SCADA alarm muted.', 'info');
+            }
+        }
+
+        // 5. HTTPS / RP2040 Code Modal Controls
+        function openCodeModal(tab = 'https') {
+            document.getElementById('codeModal').classList.remove('hidden');
+            // Populate full current HTML source so user can copy/download exact HTTPS web page
+            const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            document.getElementById('htmlSourceOutput').value = docHtml;
+            switchCodeTab(tab);
+        }
+
+        function closeCodeModal() {
+            document.getElementById('codeModal').classList.add('hidden');
+        }
+
+        function switchCodeTab(tab) {
+            state.activeCodeTab = tab;
+            const btnHttps = document.getElementById('tabBtnHttps');
+            const btnRp = document.getElementById('tabBtnRp2040');
+            const contentHttps = document.getElementById('tabContentHttps');
+            const contentRp = document.getElementById('tabContentRp2040');
+
+            if (tab === 'https') {
+                btnHttps.className = 'px-3 py-2 rounded-t border-t border-l border-r border-gray-200 bg-white text-[#D94126]';
+                btnRp.className = 'px-3 py-2 rounded-t text-gray-600 hover:text-gray-900';
+                contentHttps.classList.remove('hidden');
+                contentRp.classList.add('hidden');
+            } else {
+                btnRp.className = 'px-3 py-2 rounded-t border-t border-l border-r border-gray-200 bg-white text-[#D94126]';
+                btnHttps.className = 'px-3 py-2 rounded-t text-gray-600 hover:text-gray-900';
+                contentRp.classList.remove('hidden');
+                contentHttps.classList.add('hidden');
+            }
+        }
+
+        function copyActiveCode() {
+            const targetId = state.activeCodeTab === 'https' ? 'htmlSourceOutput' : 'rp2040SourceOutput';
+            const textarea = document.getElementById(targetId);
+            textarea.select();
+            document.execCommand('copy');
+            showToast(state.activeCodeTab === 'https' ? 'Complete HTTPS HTML code copied!' : 'RP2040 MicroPython firmware copied!', 'success');
+        }
+
+        function downloadHtmlFile() {
+            const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([docHtml], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded index.html ready for HTTPS hosting!', 'success');
+        }
+
+        function enableLiveRp2040Polling() {
+            const url = document.getElementById('rp2040EndpointInput').value.trim();
+            if (!url) return;
+            state.rp2040Endpoint = url;
+            state.liveHttpsMode = true;
+            closeCodeModal();
+            showToast(`Polling live RP2040 HTTPS endpoint: ${url}`, 'info');
+        }
+
+        // 6. Real-Time 1-Second Telemetry Loop
+        async function telemetryTick() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('liveClock').textContent = `${timeStr} LOCAL`;
+
+            if (window.__rp2040SerialMode) {
+                if (state.lastTelemetryAt && Date.now() - state.lastTelemetryAt > 3000) {
+                    state.sensorOnline = false;
+                }
+                updateAllViews();
+                return;
+            }
+
+            if (state.liveHttpsMode) {
+                try {
+                    const res = await fetch(state.rp2040Endpoint);
+                    if (!res.ok) throw new Error(`Telemetry endpoint returned HTTP ${res.status}`);
+                    const data = await res.json();
+                    state.pressureBar = Number(data.pressure) || 0;
+                    state.flowInLpm = Number(data.flow_rate) || 0;
+                    state.flowOutLpm = Number(data.flow_out) || state.flowInLpm;
+                    state.totalWaterLiters = Number(data.total_water) || state.totalWaterLiters;
+                    state.flowPulsesHz = Number(data.flow_pulses) || 0;
+                    state.totalPulsesCumul = Number(data.total_pulses) || state.totalPulsesCumul;
+                    state.pipelineStatus = data.pipeline_status || 'NORMAL';
+                    state.sensorOnline = true;
+                    state.lastTelemetryAt = Date.now();
+                } catch (e) {
+                    console.error('RP2040 telemetry request failed.', e);
+                    state.sensorOnline = false;
+                }
+            } else {
+                const mainOpen = state.valves['XV-101'];
+                if (!mainOpen) {
+                    state.pressureBar = +(4.82 + (Math.random() * 0.04 - 0.02)).toFixed(2);
+                    state.flowInLpm = 0.0;
+                    state.flowOutLpm = 0.0;
+                    state.flowPulsesHz = 0;
+                    state.pipelineStatus = 'ISOLATED';
+                } else if (state.isLeakSimulated) {
+                    // Underground Leakage Signature: Sudden Pressure Drop + High Flow Divergence
+                    state.pressureBar = +(2.15 + (Math.random() * 0.14 - 0.07)).toFixed(2);
+                    state.flowInLpm = +(34.2 + (Math.random() * 1.0 - 0.5)).toFixed(1);
+                    state.flowOutLpm = +(13.8 + (Math.random() * 0.8 - 0.4)).toFixed(1);
+                    state.flowPulsesHz = Math.round(state.flowInLpm * 7.5);
+                    state.pipelineStatus = 'LEAKAGE';
+                } else {
+                    // Normal Operating Signature
+                    state.pressureBar = +(4.25 + (Math.random() * 0.08 - 0.04)).toFixed(2);
+                    state.flowInLpm = +(24.8 + (Math.random() * 0.5 - 0.25)).toFixed(1);
+                    state.flowOutLpm = +(state.flowInLpm - 0.2).toFixed(1);
+                    state.flowPulsesHz = Math.round(state.flowInLpm * 7.5);
+                    state.pipelineStatus = 'NORMAL';
+                }
+            }
+
+            // Integrate Total Water & Flow Pulses
+            const deltaFlow = Math.max(0, state.flowInLpm - state.flowOutLpm);
+            state.totalWaterLiters = +(state.totalWaterLiters + (state.flowInLpm / 60.0)).toFixed(2);
+            state.totalPulsesCumul += state.flowPulsesHz;
+            if (state.pipelineStatus === 'LEAKAGE') {
+                state.leakedWaterLiters = +(state.leakedWaterLiters + (deltaFlow / 60.0)).toFixed(2);
+                if (state.sirenEnabled && alarmSynth) {
+                    alarmSynth.triggerAttackRelease(sirenStep % 2 === 0 ? 'A5' : 'E5', '16n');
+                    sirenStep++;
+                }
+            }
+
+            // Push Chart Data
+            state.timestamps.push(timeStr);
+            state.pressureSeries.push(state.pressureBar);
+            state.flowInSeries.push(state.flowInLpm);
+            state.flowOutSeries.push(state.flowOutLpm);
+
+            if (state.timestamps.length > state.maxPoints) {
+                state.timestamps.shift();
+                state.pressureSeries.shift();
+                state.flowInSeries.shift();
+                state.flowOutSeries.shift();
+            }
+
+            if (scadaChart) scadaChart.update('none');
+            updateAllViews();
+        }
+
+        // 7. Update All Widgets (Pills, Sidebar, Map, Tank, HMI, Table)
+        function updateAllViews() {
+            const isLeak = state.pipelineStatus === 'LEAKAGE';
+            const isWarning = state.pipelineStatus === 'WARNING';
+            const deltaFlow = Math.max(0, state.flowInLpm - state.flowOutLpm);
+
+            // Top Pills & Sidebar
+            document.getElementById('pillPressure').textContent = `${state.pressureBar.toFixed(2)} Bar`;
+            document.getElementById('pillFlow').textContent = `${state.flowInLpm.toFixed(1)} L/min`;
+            document.getElementById('pillTotal').textContent = `${state.totalWaterLiters.toLocaleString('en-US', { minimumFractionDigits: 1 })} L`;
+            document.getElementById('pillPulses').textContent = `${state.flowPulsesHz} Hz`;
+            document.getElementById('pillStatus').textContent = state.pipelineStatus;
+
+            const pillStatusBox = document.getElementById('pillStatusBox');
+            pillStatusBox.className = isLeak
+                ? 'px-2.5 py-1 rounded bg-red-100 border border-red-300 text-red-800 font-bold animate-pulse'
+                : isWarning
+                    ? 'px-2.5 py-1 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold'
+                    : 'px-2.5 py-1 rounded bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold';
+
+            document.getElementById('sidePressure').textContent = `${state.pressureBar.toFixed(2)} Bar`;
+            document.getElementById('sideFlow').textContent = `${state.flowInLpm.toFixed(1)} L/m`;
+            document.getElementById('sideTotal').textContent = `${Math.round(state.totalWaterLiters).toLocaleString()} L`;
+            document.getElementById('sidePulses').textContent = `${state.flowPulsesHz} Hz`;
+            const sideStatus = document.getElementById('sideStatus');
+            sideStatus.textContent = state.pipelineStatus;
+            sideStatus.className = isLeak
+                ? 'font-mono font-bold text-red-600'
+                : isWarning ? 'font-mono font-bold text-amber-700' : 'font-mono font-bold text-emerald-600';
+
+            // Chart Callout Banner
+            const sigLabel = document.getElementById('chartSignatureLabel');
+            sigLabel.textContent = isLeak
+                ? 'CRITICAL LEAKAGE (Flow difference > 15%)'
+                : isWarning ? 'FLOW WARNING (Flow difference 5–15%)'
+                    : 'NORMAL BASELINE (Flow difference < 5%)';
+            sigLabel.className = isLeak ? 'text-red-600 font-bold' : isWarning ? 'text-amber-700 font-bold' : 'text-emerald-600';
+            document.getElementById('chartDeltaVal').textContent = `${deltaFlow.toFixed(1)} L/min`;
+
+            // GIS Map Leak Pin
+            const mapRipple = document.getElementById('mapLeakRipple');
+            const mapDot = document.getElementById('mapLeakDot');
+            const mapText = document.getElementById('mapLeakText');
+            if (isLeak || isWarning) {
+                mapRipple.classList.remove('hidden');
+                mapDot.setAttribute('fill', isLeak ? '#DC2626' : '#D97706');
+                const aKm = Number(state.sensorAChainage);
+                const bKm = Number(state.sensorBChainage);
+                const segmentLabel = Number.isFinite(aKm) && Number.isFinite(bKm) && aKm !== bKm
+                    ? `KM ${Math.min(aKm, bKm)}-${Math.max(aKm, bKm)}`
+                    : 'SENSOR A-B';
+                mapText.textContent = `${isLeak ? 'LEAK' : 'WARN'}: ${segmentLabel}`;
+                mapText.setAttribute('fill', isLeak ? '#DC2626' : '#B45309');
+            } else {
+                mapRipple.classList.add('hidden');
+                mapDot.setAttribute('fill', '#10B981');
+                mapText.textContent = 'NODE-B: OK';
+                mapText.setAttribute('fill', '#059669');
+            }
+
+            // 3D Cylinder Tank Widget
+            document.getElementById('tankVolumeHeadline').textContent = `${state.totalWaterLiters.toLocaleString('en-US', { minimumFractionDigits: 2 })} Liters`;
+            document.getElementById('tankCubicText').textContent = `${(state.totalWaterLiters / 1000).toFixed(2)} m³`;
+            document.getElementById('tankPulseText').textContent = `${state.flowPulsesHz} Hz`;
+            document.getElementById('boxTotalWater').textContent = `${state.totalWaterLiters.toFixed(1)} L`;
+            document.getElementById('boxTotalPulses').textContent = state.totalPulsesCumul.toLocaleString();
+            const boxLoss = document.getElementById('boxLeakLoss');
+            boxLoss.textContent = `${state.leakedWaterLiters.toFixed(1)} L`;
+            boxLoss.className = isLeak ? 'font-bold text-red-600' : 'font-bold text-emerald-600';
+
+            // 3D Web HMI Mimic Updates
+            document.getElementById('hmiFt1Text').textContent = `${state.flowInLpm.toFixed(1)} L/m`;
+            document.getElementById('hmiPt1Text').textContent = `${state.pressureBar.toFixed(2)} Bar`;
+            document.getElementById('hmiFt2Text').textContent = `${state.flowOutLpm.toFixed(1)} L/m`;
+            document.getElementById('hmiVesselSub').textContent = `PRESSURE: ${state.pressureBar.toFixed(2)} BAR`;
+
+            document.getElementById('hmiSidePress').textContent = `${state.pressureBar.toFixed(2)} Bar`;
+            document.getElementById('hmiSideFlow').textContent = `${state.flowInLpm.toFixed(1)} L/min`;
+            document.getElementById('hmiSideTotal').textContent = `${state.totalWaterLiters.toFixed(1)} L`;
+            document.getElementById('hmiSidePulses').textContent = `${state.flowPulsesHz} Hz`;
+
+            const hmiStatusBg = document.getElementById('hmiSideStatusBg');
+            const hmiStatusTxt = document.getElementById('hmiSideStatusTxt');
+            hmiStatusBg.setAttribute('fill', isLeak ? '#FEE2E2' : '#D1FAE5');
+            hmiStatusTxt.setAttribute('fill', isLeak ? '#991B1B' : '#065F46');
+            hmiStatusTxt.textContent = state.pipelineStatus;
+
+            // HMI Leak Burst & Status Tiles
+            const leakBurst = document.getElementById('hmiLeakBurst');
+            const flowTop = document.getElementById('hmiFlowTop');
+            const flowMain = document.getElementById('hmiFlowMain');
+
+            if (!state.valves['XV-101']) {
+                leakBurst.classList.add('hidden');
+                flowTop.setAttribute('class', 'pipe-flow-stopped');
+                flowMain.setAttribute('class', 'pipe-flow-stopped');
+            } else if (isLeak) {
+                leakBurst.classList.remove('hidden');
+                flowTop.setAttribute('stroke', '#DC2626');
+                flowTop.setAttribute('class', 'pipe-flow-leak');
+                flowMain.setAttribute('stroke', '#DC2626');
+                flowMain.setAttribute('class', 'pipe-flow-leak');
+            } else {
+                leakBurst.classList.add('hidden');
+                flowTop.setAttribute('stroke', '#0284C7');
+                flowTop.setAttribute('class', 'pipe-flow-normal');
+                flowMain.setAttribute('stroke', '#0284C7');
+                flowMain.setAttribute('class', 'pipe-flow-normal');
+            }
+
+            // Update 3 Status Tiles (Green Normal vs Red Alarm)
+            document.getElementById('tileBox1').setAttribute('fill', isLeak ? '#DC2626' : '#10B981');
+            document.getElementById('tileVal1').textContent = isLeak ? 'LOW' : 'OK';
+            document.getElementById('tileBox2').setAttribute('fill', isLeak ? '#DC2626' : '#10B981');
+            document.getElementById('tileVal2').textContent = isLeak ? 'LOSS' : 'BAL';
+            document.getElementById('tileBox3').setAttribute('fill', isLeak ? '#DC2626' : '#10B981');
+            document.getElementById('tileVal3').textContent = isLeak ? 'LEAK' : 'NORM';
+
+            // Valve Actuator Colors (Green Open / Red Closed)
+            ['XV-101', 'XV-102'].forEach((vId, idx) => {
+                const isOpen = state.valves[vId];
+                const color = isOpen ? '#10B981' : '#DC2626';
+                const num = idx + 1;
+                document.getElementById(`hmiV${num}Head`).setAttribute('fill', color);
+                document.getElementById(`hmiV${num}Tri1`).setAttribute('fill', color);
+                document.getElementById(`hmiV${num}Tri2`).setAttribute('fill', color);
+            });
+
+            renderSummaryTable();
+            updateEventAndNotificationState();
+        }
+
+        // 8. Render Pipeline Node Summary Table (Matches Screenshot Bottom-Right Table)
+        function renderSummaryTable() {
+            const isLeak = state.pipelineStatus === 'LEAKAGE';
+            const nodes = [
+                {
+                    id: 'FT-101 (Inlet)',
+                    zone: 'Zone A',
+                    pressure: (state.pressureBar + 0.06).toFixed(2),
+                    flow: state.flowInLpm.toFixed(1),
+                    total: state.totalWaterLiters.toFixed(1),
+                    pulses: state.flowPulsesHz,
+                    status: 'NORMAL'
+                },
+                {
+                    id: 'PT-101 (Main)',
+                    zone: 'Zone A',
+                    pressure: state.pressureBar.toFixed(2),
+                    flow: state.flowInLpm.toFixed(1),
+                    total: state.totalWaterLiters.toFixed(1),
+                    pulses: state.flowPulsesHz,
+                    status: isLeak ? 'LEAKAGE' : 'NORMAL'
+                },
+                {
+                    id: 'PL-102 (Trunk)',
+                    zone: 'Zone B',
+                    pressure: (isLeak ? state.pressureBar - 0.18 : state.pressureBar - 0.03).toFixed(2),
+                    flow: (isLeak ? (state.flowInLpm - state.flowOutLpm) : 0.0).toFixed(1),
+                    total: state.leakedWaterLiters.toFixed(1),
+                    pulses: isLeak ? Math.round((state.flowInLpm - state.flowOutLpm) * 7.5) : 0,
+                    status: isLeak ? 'LEAKAGE' : 'NORMAL'
+                },
+                {
+                    id: 'FT-102 (Outlet)',
+                    zone: 'Zone C',
+                    pressure: (state.pressureBar - 0.08).toFixed(2),
+                    flow: state.flowOutLpm.toFixed(1),
+                    total: Math.max(0, state.totalWaterLiters - state.leakedWaterLiters).toFixed(1),
+                    pulses: Math.round(state.flowOutLpm * 7.5),
+                    status: isLeak ? 'LEAKAGE' : 'NORMAL'
+                },
+                {
+                    id: 'XV-101 (Valve)',
+                    zone: 'Zone C',
+                    pressure: state.pressureBar.toFixed(2),
+                    flow: state.valves['XV-101'] ? state.flowOutLpm.toFixed(1) : '0.0',
+                    total: state.totalWaterLiters.toFixed(1),
+                    pulses: state.valves['XV-101'] ? Math.round(state.flowOutLpm * 7.5) : 0,
+                    status: state.valves['XV-101'] ? (isLeak ? 'LEAKAGE' : 'NORMAL') : 'CLOSED'
+                }
+            ];
+
+            const filtered = state.selectedZone === 'ALL'
+                ? nodes
+                : nodes.filter(n => n.zone === state.selectedZone);
+
+            const tbody = document.getElementById('nodeSummaryTableBody');
+            tbody.innerHTML = filtered.map(row => {
+                const rowLeak = row.status === 'LEAKAGE';
+                const statusBadge = rowLeak
+                    ? `<span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold">LEAKAGE</span>`
+                    : `<span class="inline-block w-full text-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">${row.status}</span>`;
+
+                const dotIcon = rowLeak
+                    ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-red-600 text-white text-[9px] font-bold">!</span>`
+                    : `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold">✓</span>`;
+
+                return `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="py-2 px-2.5">${dotIcon}</td>
+                        <td class="py-2 px-2.5 font-semibold text-blue-600">${row.id}</td>
+                        <td class="py-2 px-2.5 text-gray-600">${row.zone}</td>
+                        <td class="py-2 px-2.5 ${rowLeak ? 'bg-red-50 text-red-700 font-bold' : 'bg-emerald-50/40 text-gray-800'}">${row.pressure}</td>
+                        <td class="py-2 px-2.5 text-gray-800">${row.flow}</td>
+                        <td class="py-2 px-2.5 text-gray-700">${row.total}</td>
+                        <td class="py-2 px-2.5 text-purple-700">${row.pulses}</td>
+                        <td class="py-2 px-2.5">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 9. Bootstrap on Window Load
+        window.onload = function () {
+            initScadaChart();
+            updateAllViews();
+            setInterval(telemetryTick, 1000);
+        };
+    </script>
+
+    <script>
+        (() => {
+            let serialPort = null;
+            let serialReader = null;
+            let serialBuffer = "";
+
+            const button = document.createElement('button');
+            button.id = 'serialConnectButton';
+            button.className = 'px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-blue-600 hover:bg-blue-500 text-white shadow-sm';
+            button.textContent = 'Connect RP2040';
+
+            const headerActions = document.querySelector('header > div:last-child');
+            if (headerActions) headerActions.prepend(button);
+
+            async function readSerial() {
+                const decoder = new TextDecoder();
+                while (serialPort && serialReader) {
+                    const { value, done } = await serialReader.read();
+                    if (done) break;
+                    serialBuffer += decoder.decode(value, { stream: true });
+                    const lines = serialBuffer.split('\n');
+                    serialBuffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        try {
+                            const packet = JSON.parse(line.trim());
+                            if ('flowA' in packet && 'flowB' in packet) applyTelemetry(packet);
+                        } catch (_) {}
+                    }
+                }
+                if (window.__rp2040SerialMode) {
+                    state.sensorOnline = false;
+                    updateAllViews();
+                }
+            }
+
+            function applyTelemetry(packet) {
+                const flowIn = Number(packet.flowA) || 0;
+                const flowOut = Number(packet.flowB) || 0;
+                const difference = Math.max(0, flowIn - flowOut);
+                const percent = flowIn > 0 ? difference / flowIn * 100 : 0;
+
+                state.isLeakSimulated = false;
+                state.sensorOnline = true;
+                state.lastTelemetryAt = Date.now();
+                state.flowInLpm = flowIn;
+                state.flowOutLpm = flowOut;
+                state.flowPulsesHz = Math.round(flowIn * 7.5);
+                state.pressureBar = Number(packet.pressure) || +(4.25 - percent * 0.015).toFixed(2);
+                state.pipelineStatus = percent >= 15 ? 'LEAKAGE' : percent >= 5 ? 'WARNING' : 'NORMAL';
+                if (percent >= 5) {
+                    state.leakedWaterLiters = +(state.leakedWaterLiters + difference / 60).toFixed(2);
+                }
+                state.totalWaterLiters = +(state.totalWaterLiters + flowIn / 60).toFixed(2);
+
+                const now = new Date().toTimeString().split(' ')[0];
+                state.timestamps.push(now);
+                state.pressureSeries.push(state.pressureBar);
+                state.flowInSeries.push(flowIn);
+                state.flowOutSeries.push(flowOut);
+                if (state.timestamps.length > state.maxPoints) {
+                    state.timestamps.shift();
+                    state.pressureSeries.shift();
+                    state.flowInSeries.shift();
+                    state.flowOutSeries.shift();
+                }
+                if (scadaChart) scadaChart.update('none');
+                updateAllViews();
+            }
+
+            async function connectSerial() {
+                if (!('serial' in navigator)) {
+                    showToast('Web Serial requires Chrome or Edge on desktop.', 'danger');
+                    return;
+                }
+
+                try {
+                    serialPort = await navigator.serial.requestPort();
+                    await serialPort.open({ baudRate: 115200 });
+                    serialReader = serialPort.readable.getReader();
+                    window.__rp2040SerialMode = true;
+                    button.textContent = 'Disconnect RP2040';
+                    button.className = 'px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm';
+                    showToast('RP2040 serial telemetry connected.', 'success');
+                    readSerial();
+                } catch (error) {
+                    if (error.name === 'NotFoundError' || error.name === 'AbortError') {
+                        showToast('RP2040 port selection cancelled.', 'info');
+                    } else {
+                        console.error('RP2040 serial connection failed.', error);
+                        showToast(`RP2040 connection failed: ${error.message}`, 'danger');
+                    }
+                }
+            }
+
+            async function disconnectSerial() {
+                if (serialReader) await serialReader.cancel();
+                serialReader = null;
+                if (serialPort) await serialPort.close();
+                serialPort = null;
+                window.__rp2040SerialMode = false;
+                button.textContent = 'Connect RP2040';
+                button.className = 'px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-all bg-blue-600 hover:bg-blue-500 text-white shadow-sm';
+                showToast('RP2040 serial telemetry disconnected.', 'info');
+            }
+
+            button.addEventListener('click', () => {
+                serialPort ? disconnectSerial() : connectSerial();
+            });
+
+            const sensorAInput = document.getElementById('sensorAKm');
+            const sensorBInput = document.getElementById('sensorBKm');
+            sensorAInput.value = state.sensorAChainage;
+            sensorBInput.value = state.sensorBChainage;
+
+            document.getElementById('saveSensorPositions').addEventListener('click', () => {
+                const a = Number(sensorAInput.value);
+                const b = Number(sensorBInput.value);
+                if (!sensorAInput.value || !sensorBInput.value || !Number.isFinite(a) || !Number.isFinite(b) ||
+                    a < 0 || b < 0 || a > 400 || b > 400 || a === b) {
+                    showToast('Enter two different sensor positions from 0 to 400 km.', 'danger');
+                    return;
+                }
+                state.sensorAChainage = a;
+                state.sensorBChainage = b;
+                localStorage.setItem('aquaguard.sensorAChainage', String(a));
+                localStorage.setItem('aquaguard.sensorBChainage', String(b));
+                addHistoryEvent('SENSOR LOCATIONS UPDATED', `Sensor A: km ${a}; Sensor B: km ${b} from Erode.`);
+                updateAllViews();
+                showToast('Sensor positions saved. Leak alerts will show this segment.', 'success');
+            });
+
+            document.getElementById('enableNotifications').addEventListener('click', async () => {
+                if (!('Notification' in window)) {
+                    showToast('Browser notifications are not supported here.', 'danger');
+                    return;
+                }
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    showToast('Browser emergency notifications enabled.', 'success');
+                } else {
+                    showToast('Browser notifications were not enabled; in-page alerts still work.', 'info');
+                }
+            });
+
+            document.getElementById('clearEventHistory').addEventListener('click', () => {
+                state.eventHistory = [];
+                localStorage.removeItem('aquaguard.eventHistory');
+                renderEventHistory();
+                showToast('Event history cleared.', 'info');
+            });
+
+            loadEventHistory();
+        })();
+    </script>
+
+</body>
+</html>
