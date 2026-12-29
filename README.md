@@ -11,7 +11,9 @@
 YF-S-201 pulse output varies slightly by sensor and supply. Calibrate `PULSES_PER_LITER` in `main.py` using a measured 1-liter volume before installation.
 
 ## Run the dashboard
+### Live Website
 
+[Open AquaGuard Website](https://dhivagar0014.github.io/AquaGuard-Groundwater-Leakage-Monitoring/)
 Open `index.html` in Chrome or Edge. It starts in demo mode and continuously generates sample flow data.
 
 The demo is configured as an Erode-to-Chennai monitoring corridor:
